@@ -43,6 +43,23 @@ function mtrk($body) {
     return "MTrk".pack('N', strlen($body)).$body;
 }
 
+// run php in a child process (for code that calls exit or writes to STDOUT/STDERR)
+function runPHP($args, $stdin) {
+    global $root;
+    $cmd = array(PHP_BINARY, '-d', 'display_errors=stderr',
+                 '-d', 'include_path='.get_include_path());
+    $cmd = implode(' ', array_map('escapeshellarg', array_merge($cmd, $args)));
+    $proc = proc_open($cmd, array(array('pipe', 'r'), array('pipe', 'w'), array('pipe', 'w')), $pipes, $root);
+    fwrite($pipes[0], $stdin);
+    fclose($pipes[0]);
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $status = proc_close($proc);
+    return array($status, $stdout, $stderr);
+}
+
 function parseMIDI($data) {
     $midi = new IO_MIDI();
     $midi->parse($data);
@@ -90,6 +107,14 @@ set_time_limit(0);
  */
 $track = parseMIDI(mthd(0, 1, 480).mtrk(vlq(0)."\x90\x3C\x40".vlq(0)."\x3E\x41".vlq(0)."\xFF\x2F\x00"))->tracks[0]['track'];
 check('running status note on', array(9, 0x3E, 0x41), array($track[1]['EventType'], $track[1]['NoteNumber'], $track[1]['Velocity']));
+
+/*
+ * unknown 0xF? status: dumps the event (no undefined variable)
+ */
+list($status, $stdout, $stderr) = runPHP(array('-r', 'require "IO/MIDI.php"; $m = new IO_MIDI(); $m->parse(stream_get_contents(STDIN));'),
+                                         mthd(0, 1, 480).mtrk(vlq(0)."\xF1\x00".vlq(0)."\xFF\x2F\x00"));
+check('unknown status message', true, strpos($stdout, "unknown status=0xF1") !== false);
+check('unknown status no undefined variable', false, strpos($stdout.$stderr, "Undefined variable") !== false);
 
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);

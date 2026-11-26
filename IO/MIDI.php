@@ -174,7 +174,7 @@ class IO_MIDI {
                 }
               default:
                 printf("unknown EventType=0x%02X\n", $eventType);
-                var_dump($chunks);
+                var_dump($chunk);
                 exit (0);
             }
             list($offset2, $dummy) = $reader->getOffset();
