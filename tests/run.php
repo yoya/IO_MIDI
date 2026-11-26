@@ -44,12 +44,12 @@ function mtrk($body) {
 }
 
 // run php in a child process (for code that calls exit or writes to STDOUT/STDERR)
-function runPHP($args, $stdin) {
+function runPHP($args, $stdin, $include_path = null, $cwd = null) {
     global $root;
     $cmd = array(PHP_BINARY, '-d', 'display_errors=stderr',
-                 '-d', 'include_path='.get_include_path());
+                 '-d', 'include_path='.(is_null($include_path) ? get_include_path() : $include_path));
     $cmd = implode(' ', array_map('escapeshellarg', array_merge($cmd, $args)));
-    $proc = proc_open($cmd, array(array('pipe', 'r'), array('pipe', 'w'), array('pipe', 'w')), $pipes, $root);
+    $proc = proc_open($cmd, array(array('pipe', 'r'), array('pipe', 'w'), array('pipe', 'w')), $pipes, is_null($cwd) ? $root : $cwd);
     fwrite($pipes[0], $stdin);
     fclose($pipes[0]);
     $stdout = stream_get_contents($pipes[1]);
@@ -174,6 +174,30 @@ foreach (array(0, "0", 0.0, 127, 128, "300", 0x0FFFFFFF) as $v) {
 }
 restore_error_handler();
 check('putVaribleLengthValue warnings', 0, $warnings);
+
+/*
+ * own files are loaded relative to IO/MIDI.php (repo not on include_path, as with Composer)
+ */
+$ip = array();
+foreach (explode(PATH_SEPARATOR, get_include_path()) as $dir) {
+    if ($dir !== '' && realpath($dir) !== realpath($root) && realpath($dir) !== realpath('.')) {
+        $ip[] = $dir;
+    }
+}
+$ip = implode(PATH_SEPARATOR, $ip);
+$cwd = sys_get_temp_dir();
+$nsx39 = mthd(0, 1, 480).mtrk(vlq(0)."\xF0".vlq(6)."\x43\x79\x09\x11\x01\xF7".vlq(0)."\xFF\x2F\x00");
+list($status, $stdout, $stderr) = runPHP(array('-r', 'require $argv[1]; $m = new IO_MIDI(); $m->parse(stream_get_contents(STDIN)); $m->dump();', $root.'/IO/MIDI.php'),
+                                         $nsx39, $ip, $cwd);
+check('load without include_path: exit status', 0, $status);
+check('load without include_path: SysEx vendor', true, strpos($stdout, "VERSION_REQUEST") !== false);
+$tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
+file_put_contents($tmpfile, $nsx39);
+list($status, $stdout, $stderr) = runPHP(array($root.'/sample/mididump.php', '-f', $tmpfile), '', $ip, $cwd);
+check('sample without include_path: exit status', 0, $status);
+list($status, $stdout, $stderr) = runPHP(array($root.'/sample/midiinfo.php', '-f', $tmpfile), '', $ip, $cwd);
+unlink($tmpfile);
+check('midiinfo without include_path: exit status', 0, $status);
 
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);

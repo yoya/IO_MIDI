@@ -15,7 +15,7 @@ class IO_MIDI_SysEx {
                 if (substr($file, -4, 4) === ".php") {
                     $vendor = substr($file, 0, -4);
                     $sysExVendors []= $vendor;
-                    require_once("IO/MIDI/SysEx/$vendor.php");
+                    require_once("$dir/SysEx/$vendor.php");
                 }
             }
             closedir($d);

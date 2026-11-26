@@ -10,7 +10,7 @@ if (is_readable('vendor/autoload.php')) {
     require_once 'IO/Bit.php';
 }
 
-require_once('IO/MIDI/SysEx.php');
+require_once dirname(__FILE__).'/MIDI/SysEx.php';
 
 class IO_MIDI {
     var $header = null;

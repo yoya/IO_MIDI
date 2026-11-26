@@ -1,6 +1,6 @@
 <?php
 
-require_once 'IO/MIDI.php';
+require_once dirname(__FILE__).'/../IO/MIDI.php';
 
 $options = getopt("f:c:C:r");
 

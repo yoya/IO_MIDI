@@ -1,7 +1,7 @@
 <?php
 
-require_once 'IO/MIDI.php';
-require_once 'IO/MIDI/GM.php';
+require_once dirname(__FILE__).'/../IO/MIDI.php';
+require_once dirname(__FILE__).'/../IO/MIDI/GM.php';
 
 $options = getopt("f:");
 
