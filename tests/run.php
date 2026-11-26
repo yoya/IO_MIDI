@@ -231,6 +231,20 @@ restore_error_handler();
 check('putVaribleLengthValue warnings', 0, $warnings);
 
 /*
+ * unknown chunks are skipped while parsing and written back by build
+ */
+$trk1 = mtrk(vlq(0)."\x90\x3C\x40".vlq(0)."\xFF\x2F\x00");
+$trk2 = mtrk(vlq(0)."\x91\x3E\x40".vlq(0)."\xFF\x2F\x00");
+$smf = mthd(1, 2, 480)."XXXX".pack('N', 5)."abcde".$trk1."YYYY".pack('N', 0).$trk2."ZZZZ".pack('N', 3)."xyz";
+list($status, $stdout, $stderr) = runPHP(array('-r', 'require "IO/MIDI.php"; $m = new IO_MIDI(); $m->parse(stream_get_contents(STDIN)); echo count($m->tracks).",".count($m->unknown_chunks).",".bin2hex($m->build());'), $smf);
+check('unknown chunk: tracks, chunks, build', '2,3,'.bin2hex($smf), $stdout);
+check('unknown chunk: warning', true, strpos($stderr, "Unknown chunk (type=XXXX) skipped") !== false);
+list($status, $stdout, $stderr) = runPHP(array('-r', 'require "IO/MIDI.php"; $m = new IO_MIDI(); $m->parse(stream_get_contents(STDIN)); echo count($m->tracks).",".count($m->unknown_chunks);'),
+                                         mthd(1, 2, 480).$trk1."XXXX".pack('N', 100)."abc");
+check('truncated unknown chunk: stops there', '1,0', $stdout);
+check('truncated unknown chunk: exit status', 0, $status);
+
+/*
  * NSX-39 SysEx: type table and command table agree with the NSX-39 MIDI guide
  */
 require_once 'IO/MIDI/SysEx/NSX39.php';

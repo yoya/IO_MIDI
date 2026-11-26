@@ -17,6 +17,7 @@ class IO_MIDI {
     var $tracks = array();
     var $xfinfo = null;
     var $xfkaraoke = null;
+    var $unknown_chunks = array(); // chunks of unknown type, written back by build
     var $_mididata = null;
     var $_scaleCharactor = null;
     var $_measure1 = 4;
@@ -38,6 +39,10 @@ class IO_MIDI {
                 $this->xfinfo = $chunk;
             } elseif(isset($chunk['xfkaraoke'])) {
                 $this->xfkaraoke = $chunk;
+            } elseif(isset($chunk['unknown'])) {
+                // build writes it back before this track
+                $chunk['_trackIndex'] = count($this->tracks);
+                $this->unknown_chunks []= $chunk;
             } else {
                 fprintf(STDERR, "Can't parse chunk.\n");
                 break;
@@ -65,8 +70,14 @@ class IO_MIDI {
               $chunk['xfkaraoke'] = $this->_parseChunkXFKaraoke($reader, $nextOffset);
               break;
           default:
-              fprintf(STDERR, "warning: Unknown chunk (type=$type)\n");
-              return array();
+              if ($reader->hasNextData($length) === false) {
+                  fprintf(STDERR, "warning: Unknown chunk (type=$type) is truncated\n");
+                  return array();
+              }
+              // skip it (SMF spec), keeping the raw data
+              fprintf(STDERR, "warning: Unknown chunk (type=$type) skipped\n");
+              $chunk['unknown'] = $reader->getData($length);
+              break;
         }
         list($doneOffset, $dummy) = $reader->getOffset();
         if ($doneOffset !== $nextOffset) {
@@ -505,14 +516,26 @@ class IO_MIDI {
     function build($opts = array()) {
         $writer = new IO_Bit();
         $this->_buildChunk($writer, $this->header, $opts);
+        $trackIndex = 0;
         foreach ($this->tracks as $track) {
+            foreach ($this->unknown_chunks as $chunk) {
+                if ($chunk['_trackIndex'] === $trackIndex) {
+                    $this->_buildChunk($writer, $chunk, $opts);
+                }
+            }
             $this->_buildChunk($writer, $track, $opts);
+            $trackIndex++;
         }
         if ($this->xfinfo) {
             $this->_buildChunk($writer, $this->xfinfo, $opts);
         }
         if ($this->xfkaraoke) {
             $this->_buildChunk($writer, $this->xfkaraoke, $opts);
+        }
+        foreach ($this->unknown_chunks as $chunk) {
+            if ((isset($chunk['_trackIndex']) === false) || ($chunk['_trackIndex'] >= $trackIndex)) {
+                $this->_buildChunk($writer, $chunk, $opts);
+            }
         }
         return $writer->output();
     }
@@ -534,6 +557,10 @@ class IO_MIDI {
               $this->_buildChunkXFKaraoke($writerChunk, $chunk['xfkaraoke'], $opts);
               break;
           default:
+              if (isset($chunk['unknown'])) {
+                  $writerChunk->putData($chunk['unknown']);
+                  break;
+              }
               throw new Exception("Unknown chunk (type=$type)\n");
         }
         $chunkData = $writerChunk->output();
