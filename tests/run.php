@@ -170,6 +170,26 @@ unlink($tmpfile);
 check('midiformat format 1 -> 0', bin2hex($expect), bin2hex($stdout));
 
 /*
+ * sample/midiprogram.php, midiprogramzero.php: -p is the data byte (0 to 127)
+ */
+$prog = function ($p) { return mthd(0, 1, 480).mtrk(vlq(0)."\xC0".chr($p).vlq(0)."\x90\x3C\x40".vlq(0)."\xFF\x2F\x00"); };
+$tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
+file_put_contents($tmpfile, $prog(5));
+foreach (array('midiprogram', 'midiprogramzero') as $tool) {
+    foreach (array(0, 40, 127) as $p) {
+        list($status, $stdout, $stderr) = runPHP(array("sample/$tool.php", '-f', $tmpfile, '-p', "$p"), '');
+        check("$tool -p $p", bin2hex($prog($p)), bin2hex($stdout));
+    }
+    list($status, $stdout, $stderr) = runPHP(array("sample/$tool.php", '-f', $tmpfile), '');
+    check("$tool without -p", bin2hex($prog(0)), bin2hex($stdout));
+    foreach (array('128', '-1', 'x') as $p) {
+        list($status, $stdout, $stderr) = runPHP(array("sample/$tool.php", '-f', $tmpfile, '-p', $p), '');
+        check("$tool -p $p rejected", 1, $status);
+    }
+}
+unlink($tmpfile);
+
+/*
  * sample/midiinfo.php: a channel without Note On
  */
 $tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
