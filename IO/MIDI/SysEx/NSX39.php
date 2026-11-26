@@ -113,8 +113,10 @@ class IO_MIDI_SysEx_NSX39 {
           case 0x01: // VERSION_REQUEST
         break;
           case 0x11: // VERSION_RESPONSE
-            $ver = $data[2];
-            echo ", VERSION:$ver";
+            echo ", VERSION:"; // d1 - d4
+            for ($i = 2 ; ($i <= 5) && ($i <= $dataLen) ; $i++) {
+                printf(($i > 2) ? " %02X" : "%02X", $data[$i]);
+            }
         break;
           case 0x0A: // LYRIC_INPUT
             $slot = $data[2];
