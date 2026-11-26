@@ -121,7 +121,11 @@ foreach ($tracks as $idx => $track) {
             echo "  NoteOffCount: ".$noteOffTable[$channel];
         }
         $noteKeyList = array_keys($noteKeyTable[$channel]);
-        echo "  KeyRange: ".MIN($noteKeyList)." <-> ".MAX($noteKeyList);
+        if (count($noteKeyList) > 0) {
+            echo "  KeyRange: ".MIN($noteKeyList)." <-> ".MAX($noteKeyList);
+        } else {
+            echo "  KeyRange: (none)";
+        }
         echo PHP_EOL;
         if ($pitchbendTable[$channel] > 0) {
             $pitchbendRangeList = array_keys($pitchbendRangeTable[$channel]);

@@ -134,5 +134,15 @@ list($status, $stdout, $stderr) = runPHP(array('sample/midiformat.php', '-f', $t
 unlink($tmpfile);
 check('midiformat format 0 unchanged', bin2hex($smf), bin2hex($stdout));
 
+/*
+ * sample/midiinfo.php: a channel without Note On
+ */
+$tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
+file_put_contents($tmpfile, mthd(0, 1, 480).mtrk(vlq(0)."\xB0\x07\x64".vlq(0)."\xFF\x2F\x00"));
+list($status, $stdout, $stderr) = runPHP(array('sample/midiinfo.php', '-f', $tmpfile), '');
+unlink($tmpfile);
+check('midiinfo no note on: exit status', 0, $status);
+check('midiinfo no note on: KeyRange', true, strpos($stdout, "KeyRange: (none)") !== false);
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
