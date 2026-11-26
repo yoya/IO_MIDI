@@ -70,7 +70,7 @@ class IO_MIDI {
         }
         list($doneOffset, $dummy) = $reader->getOffset();
         if ($doneOffset !== $nextOffset) {
-            echo "done:$doneOffset next:$nextOffset".PHP_EOL;
+            fprintf(STDERR, "done:%d next:%d\n", $doneOffset, $nextOffset);
         }
         $reader->setOffset($nextOffset, 0);
         return $chunk;

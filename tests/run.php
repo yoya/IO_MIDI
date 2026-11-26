@@ -116,5 +116,13 @@ list($status, $stdout, $stderr) = runPHP(array('-r', 'require "IO/MIDI.php"; $m 
 check('unknown status message', true, strpos($stdout, "unknown status=0xF1") !== false);
 check('unknown status no undefined variable', false, strpos($stdout.$stderr, "Undefined variable") !== false);
 
+/*
+ * MThd longer than 6 bytes: nothing on STDOUT (sample filters write MIDI there)
+ */
+list($status, $stdout, $stderr) = runPHP(array('-r', 'require "IO/MIDI.php"; $m = new IO_MIDI(); $m->parse(stream_get_contents(STDIN)); echo count($m->tracks);'),
+                                         "MThd".pack('N', 8).pack('nnn', 0, 1, 480)."\0\0".mtrk(vlq(0)."\xFF\x2F\x00"));
+check('long MThd stdout', '1', $stdout);
+check('long MThd stderr', true, strpos($stderr, "done:14 next:16") !== false);
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
