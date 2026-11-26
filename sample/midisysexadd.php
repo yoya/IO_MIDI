@@ -43,21 +43,26 @@ foreach ($midi->tracks as $key => &$value) {
 $track = $midi->tracks[$first_key]["track"];
 
 if (! is_null($time)) {
-    $prev_o = 0;
-    $next_o = 1;
+    // insert before the first event later than $time
+    $n = count($track);
+    $insert = $n;
     foreach ($track as $o => $v) {
         if ($time < $v['_time']) {
-	    $next_o = $o;
+            $insert = $o;
             break;
-	}
-        $prev_o = $o;
+        }
     }
-//    var_dump($track[$prev_o]);
-    if ($track[$prev_o]['_time'] < $time) {
-        $sysexList[0]['DeltaTime'] = $time - $track[$prev_o]['_time'];
-        $track[$next_o]['DeltaTime'] -= $sysexList[0]['DeltaTime'];
+    // past the end: insert before End of Track (it moves to $time if earlier)
+    if (($insert === $n) && ($n > 0) && isset($track[$n - 1]['MetaEventType']) &&
+        ($track[$n - 1]['MetaEventType'] === 0x2F)) {
+        $insert = $n - 1;
     }
-    $offset = $prev_o;
+    $prev_time = ($insert > 0) ? $track[$insert - 1]['_time'] : 0;
+    $sysexList[0]['DeltaTime'] = $time - $prev_time;
+    if ($insert < $n) {
+        $track[$insert]['DeltaTime'] = max(0, $track[$insert]['DeltaTime'] - $sysexList[0]['DeltaTime']);
+    }
+    $offset = $insert - 1;
 }
 
 array_splice($track, $offset+1, 0, $sysexList);

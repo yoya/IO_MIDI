@@ -190,6 +190,23 @@ foreach (array('midiprogram', 'midiprogramzero') as $tool) {
 unlink($tmpfile);
 
 /*
+ * sample/midisysexadd.php -t: inserted at that time, other events keep their time
+ */
+$sx = "\xF0".vlq(3)."\x43\x00\xF7";
+$tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
+file_put_contents($tmpfile, mthd(0, 1, 480).mtrk(vlq(0)."\xC0\x00".vlq(100)."\x90\x3C\x40".vlq(800)."\xFF\x2F\x00"));
+foreach (array(
+             50 => vlq(0)."\xC0\x00".vlq(50).$sx.vlq(50)."\x90\x3C\x40".vlq(800)."\xFF\x2F\x00",
+             900 => vlq(0)."\xC0\x00".vlq(100)."\x90\x3C\x40".vlq(800).$sx.vlq(0)."\xFF\x2F\x00",
+             1000 => vlq(0)."\xC0\x00".vlq(100)."\x90\x3C\x40".vlq(900).$sx.vlq(0)."\xFF\x2F\x00",
+         ) as $t => $body) {
+    list($status, $stdout, $stderr) = runPHP(array('sample/midisysexadd.php', '-f', $tmpfile, '-s', '4300F7', '-t', "$t"), '');
+    check("midisysexadd -t $t", bin2hex(mthd(0, 1, 480).mtrk($body)), bin2hex($stdout));
+    check("midisysexadd -t $t warnings", '', $stderr);
+}
+unlink($tmpfile);
+
+/*
  * sample/midiinfo.php: a channel without Note On
  */
 $tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
