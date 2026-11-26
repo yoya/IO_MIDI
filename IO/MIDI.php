@@ -126,7 +126,6 @@ class IO_MIDI {
                 switch ($controllerType) {
                 case 0: // Bank Select #32 more commonly used
                 case 1: // Modulation Wheel
-                default:
                 case 98: // NRPN LSB(Fine);
                 case 100: // RPN LSB(Fine)
                     $chunk['LSB'] = $reader->getUI8();
@@ -462,8 +461,8 @@ class IO_MIDI {
                                    echo $value;
                                     break;
                                 case 0x58:  // time signature
-                                   $measure1 = ord($value{0});
-                                   $measure2 = pow( 2, ord($value{1}));
+                                   $measure1 = ord($value[0]);
+                                   $measure2 = pow( 2, ord($value[1]));
                                    echo "$measure1/$measure2";
                                    $this->_measure1 = $measure1;
                                    $this->_measure2 = $measure2;
@@ -474,7 +473,7 @@ class IO_MIDI {
                         }
                         echo "(";
                         for ($i = 0 ; $i < $dataLen; $i++) {
-                           printf("%02x", ord($value{$i}));
+                           printf("%02x", ord($value[$i]));
                         }
                         echo ")";
                         if ($key === 'SystemEx') {
@@ -594,7 +593,6 @@ class IO_MIDI {
                 switch ($controllerType) {
                   case 0: // Bank Select #32 more commonly used
                   case 1: // Modulation Wheel
-                  default:
                   case 98: // NRPN LSB(Fine);
                   case 100: // RPN LSB(Fine)
                     $writer->putUI8($chunk['LSB']);
