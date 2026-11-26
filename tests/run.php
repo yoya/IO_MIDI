@@ -144,5 +144,19 @@ unlink($tmpfile);
 check('midiinfo no note on: exit status', 0, $status);
 check('midiinfo no note on: KeyRange', true, strpos($stdout, "KeyRange: (none)") !== false);
 
+/*
+ * putVaribleLengthValue: zero given as string or float
+ */
+$warnings = 0;
+set_error_handler(function () use (&$warnings) { $warnings++; return true; });
+foreach (array(0, "0", 0.0, 127, 128, "300", 0x0FFFFFFF) as $v) {
+    $writer = new IO_Bit();
+    $midi = new IO_MIDI();
+    $midi->putVaribleLengthValue($writer, $v);
+    check('putVaribleLengthValue '.var_export($v, true), bin2hex(vlq((int)$v)), bin2hex($writer->output()));
+}
+restore_error_handler();
+check('putVaribleLengthValue warnings', 0, $warnings);
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);

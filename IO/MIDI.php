@@ -694,7 +694,7 @@ class IO_MIDI {
 
     function putVaribleLengthValue($writer, $value) {
         $binList = Array();
-        if ($value === 0) {
+        if ($value <= 0) { // also "0" and 0.0 (a negative value is written as 0)
                 $binList [] = 0;
         } else {
             while ($value > 0) {
