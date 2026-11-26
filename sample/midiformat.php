@@ -30,6 +30,7 @@ $midi->parse($mididata);
 if ($midi->header['header']['Format'] === $smf_version) {
     fprintf(STDERR, "Warning: smf version($smf_version) remain unchanged.\n");
     echo $mididata;
+    exit(0);
 }
 
 // format 0 routine.

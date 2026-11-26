@@ -124,5 +124,15 @@ list($status, $stdout, $stderr) = runPHP(array('-r', 'require "IO/MIDI.php"; $m 
 check('long MThd stdout', '1', $stdout);
 check('long MThd stderr', true, strpos($stderr, "done:14 next:16") !== false);
 
+/*
+ * sample/midiformat.php: a format 0 input is written once, unchanged
+ */
+$smf = mthd(0, 1, 480).mtrk(vlq(0)."\x90\x3C\x40".vlq(480)."\x80\x3C\x00".vlq(0)."\xFF\x2F\x00");
+$tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
+file_put_contents($tmpfile, $smf);
+list($status, $stdout, $stderr) = runPHP(array('sample/midiformat.php', '-f', $tmpfile, '-v', '0'), '');
+unlink($tmpfile);
+check('midiformat format 0 unchanged', bin2hex($smf), bin2hex($stdout));
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
