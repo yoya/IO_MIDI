@@ -43,8 +43,12 @@ if ($midi->header['header']['Format'] === $smf_version) {
 $first_track_key = null;
 $first_track_value = null;
 
+// merge all tracks by absolute time. events at the same time keep
+// the track order, then the order in the track (stable sort).
+// End of Track events are dropped, and one is added at the end.
 $allTrack = array();
-$numberOfTracks = 0; // format 0;
+$endTime = 0;
+$endOfTrack = null;
 foreach ($midi->tracks as $key => $value) {
     if (is_null($first_track_key)) {
         $first_track_key = $key;
@@ -53,24 +57,35 @@ foreach ($midi->tracks as $key => $value) {
     $advance = 0;
     foreach ($value["track"] as $key2 => $value2) {
         $advance += $value2['DeltaTime'];
-	$channel = isset($value2['MIDIChannel'])?($value2['MIDIChannel']):0;
-	$advance_ch = sprintf("%d%02d", $advance, $channel);
-	$allTrack[$advance_ch] = $value2;
+        $endTime = max($endTime, $advance);
+        if (isset($value2['MetaEventType']) && ($value2['MetaEventType'] === 0x2F)) {
+            $endOfTrack = $value2;
+            continue;
+        }
+        $allTrack []= array('time' => $advance, 'seq' => count($allTrack), 'event' => $value2);
     }
 }
 
-ksort($allTrack);
+usort($allTrack, function ($a, $b) {
+    if ($a['time'] !== $b['time']) {
+        return ($a['time'] < $b['time']) ? -1 : 1;
+    }
+    return $a['seq'] - $b['seq'];
+});
+
+if (is_null($endOfTrack)) {
+    $endOfTrack = array('EventType' => 0xF, 'MetaEventType' => 0x2F, 'MetaEventData' => '');
+}
+$allTrack []= array('time' => $endTime, 'event' => $endOfTrack);
 
 $midi->header['header']['Format'] =$smf_version;
 $midi->header['header']['NumberOfTracks'] = 1; // format 0;
 $prev_advance = 0;
-foreach ($allTrack as $advance_ch => $value) {
-    $advance = (int) ($advance_ch / 100);
-    $allTrack[$advance_ch]['DeltaTime'] = $advance - $prev_advance;
-    $prev_advance = $advance;
+foreach ($allTrack as $i => $value) {
+    $allTrack[$i] = $value['event'];
+    $allTrack[$i]['DeltaTime'] = $value['time'] - $prev_advance;
+    $prev_advance = $value['time'];
 }
-
-$allTrack = array_values($allTrack);
 
 $first_track_value['track'] = $allTrack;
 $midi->tracks = array($first_track_key => $first_track_value);

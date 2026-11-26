@@ -152,6 +152,24 @@ unlink($tmpfile);
 check('midiformat format 0 unchanged', bin2hex($smf), bin2hex($stdout));
 
 /*
+ * sample/midiformat.php: format 1 -> 0 keeps every event, one End of Track at the end
+ */
+$eot = vlq(0)."\xFF\x2F\x00";
+$tempo = "\xFF\x51\x03\x07\xA1\x20";
+$smf = mthd(1, 3, 480)
+     . mtrk(vlq(0).$tempo.$eot)
+     . mtrk(vlq(0)."\x90\x3C\x40".vlq(0)."\x90\x40\x40".vlq(480)."\x80\x3C\x00".vlq(0)."\x80\x40\x00".$eot)
+     . mtrk(vlq(0)."\x91\x43\x40".vlq(240)."\x81\x43\x00".vlq(720)."\xFF\x2F\x00");
+$expect = mthd(0, 1, 480)
+        . mtrk(vlq(0).$tempo.vlq(0)."\x90\x3C\x40".vlq(0)."\x90\x40\x40".vlq(0)."\x91\x43\x40"
+               .vlq(240)."\x81\x43\x00".vlq(240)."\x80\x3C\x00".vlq(0)."\x80\x40\x00".vlq(480)."\xFF\x2F\x00");
+$tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
+file_put_contents($tmpfile, $smf);
+list($status, $stdout, $stderr) = runPHP(array('sample/midiformat.php', '-f', $tmpfile, '-v', '0'), '');
+unlink($tmpfile);
+check('midiformat format 1 -> 0', bin2hex($expect), bin2hex($stdout));
+
+/*
  * sample/midiinfo.php: a channel without Note On
  */
 $tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
