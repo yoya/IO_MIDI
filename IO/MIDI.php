@@ -169,13 +169,10 @@ class IO_MIDI {
                     $length = $this->getVaribleLengthValue($reader);
                     $chunk['SystemExCont'] = $reader->getData($length);
                     break;
-                } else {
-                    printf("unknown status=0x%02X\n", $status);
                 }
-              default:
-                printf("unknown EventType=0x%02X\n", $eventType);
-                var_dump($chunk);
-                exit (0);
+                throw new Exception(sprintf("unknown status=0x%02X at offset %d", $status, $offset));
+              default: // not reached (eventType is 0x8 to 0xF)
+                throw new Exception(sprintf("unknown EventType=0x%02X at offset %d", $eventType, $offset));
             }
             list($offset2, $dummy) = $reader->getOffset();
             $chunk['_length'] = $offset2 - $offset;
@@ -637,12 +634,10 @@ class IO_MIDI {
                     $this->putVaribleLengthValue($writer, $length);
                     $writer->putData($chunk['SystemExCont'], $length);
                     break;
-                } else {
-                    printf("unknown status=0x%02X\n", $status);
                 }
+                throw new Exception(sprintf("unknown status=0x%02X", $status));
               default:
-                printf("unknown EventType=0x%02X\n", $eventType);
-                exit (0);
+                throw new Exception(sprintf("unknown EventType=0x%02X", $eventType));
            }
         }
     }

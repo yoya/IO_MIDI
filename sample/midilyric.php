@@ -29,7 +29,12 @@ if (isset($options['F'])) {
 $mididata = file_get_contents($filename);
 
 $midi = new IO_MIDI();
-$midi->parse($mididata);
+try {
+    $midi->parse($mididata);
+} catch (Exception $e) {
+    fprintf(STDERR, "%s\n", $e->getMessage());
+    exit(1);
+}
 
 $tracks = $midi->tracks;
 if ($midi->xfkaraoke) {

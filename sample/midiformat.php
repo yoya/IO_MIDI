@@ -25,7 +25,12 @@ if ($smf_version !== 0) {
 }
 
 $midi = new IO_MIDI();
-$midi->parse($mididata);
+try {
+    $midi->parse($mididata);
+} catch (Exception $e) {
+    fprintf(STDERR, "%s\n", $e->getMessage());
+    exit(1);
+}
 
 if ($midi->header['header']['Format'] === $smf_version) {
     fprintf(STDERR, "Warning: smf version($smf_version) remain unchanged.\n");
@@ -74,4 +79,9 @@ $opts = array();
 
 // $opts['runningstatus'] = true;
 
-echo $midi->build($opts);
+try {
+    echo $midi->build($opts);
+} catch (Exception $e) {
+    fprintf(STDERR, "%s\n", $e->getMessage());
+    exit(1);
+}

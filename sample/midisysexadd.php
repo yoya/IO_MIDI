@@ -27,7 +27,12 @@ $offset = isset($options['o'])?((int)$options['o']):0;
 $time = isset($options['t'])?((int)$options['t']):null;
 
 $midi = new IO_MIDI();
-$midi->parse($mididata);
+try {
+    $midi->parse($mididata);
+} catch (Exception $e) {
+    fprintf(STDERR, "%s\n", $e->getMessage());
+    exit(1);
+}
 $res = [];
 
 foreach ($midi->tracks as $key => &$value) {
@@ -62,4 +67,9 @@ $opts = array();
 
 //$opts['runningstatus'] = true;
 
-echo $midi->build($opts);
+try {
+    echo $midi->build($opts);
+} catch (Exception $e) {
+    fprintf(STDERR, "%s\n", $e->getMessage());
+    exit(1);
+}

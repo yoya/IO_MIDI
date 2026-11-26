@@ -14,7 +14,12 @@ if ((isset($options['f']) === false) || (is_readable($options['f']) === false)) 
 $mididata = file_get_contents($options['f']);
 
 $midi = new IO_MIDI();
-$midi->parse($mididata);
+try {
+    $midi->parse($mididata);
+} catch (Exception $e) {
+    fprintf(STDERR, "%s\n", $e->getMessage());
+    exit(1);
+}
 
 $header = $midi->header['header'];
 $tracks = $midi->tracks;

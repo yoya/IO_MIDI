@@ -109,11 +109,28 @@ $track = parseMIDI(mthd(0, 1, 480).mtrk(vlq(0)."\x90\x3C\x40".vlq(0)."\x3E\x41".
 check('running status note on', array(9, 0x3E, 0x41), array($track[1]['EventType'], $track[1]['NoteNumber'], $track[1]['Velocity']));
 
 /*
- * unknown 0xF? status: dumps the event (no undefined variable)
+ * unknown 0xF? status: parse and build throw an exception (no exit)
  */
-list($status, $stdout, $stderr) = runPHP(array('-r', 'require "IO/MIDI.php"; $m = new IO_MIDI(); $m->parse(stream_get_contents(STDIN));'),
-                                         mthd(0, 1, 480).mtrk(vlq(0)."\xF1\x00".vlq(0)."\xFF\x2F\x00"));
-check('unknown status message', true, strpos($stdout, "unknown status=0xF1") !== false);
+try {
+    parseMIDI(mthd(0, 1, 480).mtrk(vlq(0)."\xF1\x00".vlq(0)."\xFF\x2F\x00"));
+    $e = null;
+} catch (Exception $e) {
+}
+check('unknown status parse exception', true, $e instanceof Exception && strpos($e->getMessage(), "unknown status=0xF1") !== false);
+$midi = parseMIDI(mthd(0, 1, 480).mtrk(vlq(0)."\xFF\x2F\x00"));
+$midi->tracks[0]['track'][0]['EventType'] = 0x7;
+try {
+    $midi->build();
+    $e = null;
+} catch (Exception $e) {
+}
+check('unknown EventType build exception', true, $e instanceof Exception && strpos($e->getMessage(), "unknown EventType=0x07") !== false);
+$tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
+file_put_contents($tmpfile, mthd(0, 1, 480).mtrk(vlq(0)."\xF1\x00".vlq(0)."\xFF\x2F\x00"));
+list($status, $stdout, $stderr) = runPHP(array('sample/mididump.php', '-f', $tmpfile), '');
+unlink($tmpfile);
+check('unknown status mididump exit status', 1, $status);
+check('unknown status mididump message', true, strpos($stderr, "unknown status=0xF1") !== false);
 check('unknown status no undefined variable', false, strpos($stdout.$stderr, "Undefined variable") !== false);
 
 /*

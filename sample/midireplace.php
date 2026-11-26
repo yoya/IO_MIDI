@@ -35,7 +35,12 @@ if (isset($options['c'])) {
 }
 
 $midi = new IO_MIDI();
-$midi->parse($mididata);
+try {
+    $midi->parse($mididata);
+} catch (Exception $e) {
+    fprintf(STDERR, "%s\n", $e->getMessage());
+    exit(1);
+}
 
 foreach ($midi->tracks as $idx => $track) {
     $deltaTimeCarry = 0;
@@ -58,4 +63,9 @@ if (isset($options['r'])) {
     $opts['runningstatus'] = true;
 }
 
-echo $midi->build($opts);
+try {
+    echo $midi->build($opts);
+} catch (Exception $e) {
+    fprintf(STDERR, "%s\n", $e->getMessage());
+    exit(1);
+}
