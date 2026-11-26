@@ -102,7 +102,10 @@ class IO_MIDI {
             $time += $deltaTime;
             // event
             $status = $reader->getUI8(); // status byte
-            while ($status < 0x80) { // running status
+            if ($status < 0x80) { // running status
+                if ($prev_status === null) {
+                    throw new Exception("running status without previous status at offset $offset");
+                }
                 $status = $prev_status;
                 $reader->incrementOffset(-1, 0); // 1 byte back
             }

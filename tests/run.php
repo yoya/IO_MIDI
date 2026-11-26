@@ -73,5 +73,23 @@ $midi->dump();
 $dump = ob_get_clean();
 check('dump time signature', true, strpos($dump, "MetaEventData:4/4(04021808)") !== false);
 
+/*
+ * running status data byte with no previous status: exception, not a hang
+ */
+set_time_limit(5);
+try {
+    parseMIDI(mthd(0, 1, 480).mtrk(vlq(0)."\x3C\x40".vlq(0)."\xFF\x2F\x00"));
+    $e = null;
+} catch (Exception $e) {
+}
+check('running status without previous status', true, $e instanceof Exception);
+set_time_limit(0);
+
+/*
+ * running status after a status byte still works
+ */
+$track = parseMIDI(mthd(0, 1, 480).mtrk(vlq(0)."\x90\x3C\x40".vlq(0)."\x3E\x41".vlq(0)."\xFF\x2F\x00"))->tracks[0]['track'];
+check('running status note on', array(9, 0x3E, 0x41), array($track[1]['EventType'], $track[1]['NoteNumber'], $track[1]['Velocity']));
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
