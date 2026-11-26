@@ -231,6 +231,26 @@ restore_error_handler();
 check('putVaribleLengthValue warnings', 0, $warnings);
 
 /*
+ * NSX-39 SysEx: type table and command table agree with the NSX-39 MIDI guide
+ */
+require_once 'IO/MIDI/SysEx/NSX39.php';
+$warnings = 0;
+set_error_handler(function () use (&$warnings) { $warnings++; return true; });
+$nsx = new IO_MIDI_SysEx_NSX39();
+ob_start();
+$nsx->dumpPayload("\x11\x05\x00\x00\x00");
+$nsx->dumpPayload("\x02\x05");
+$nsx->dumpPayload("\x30");
+$out = ob_get_clean();
+restore_error_handler();
+check('NSX39 VERSION_RESPONSE', true, strpos($out, "VERSION_RESPONSE(17), VERSION:5") !== false);
+check('NSX39 type 0x02 not VERSION_RESPONSE', true, strpos($out, "UNKNOWN(2), Not implemented") !== false);
+check('NSX39 unknown type warnings', 0, $warnings);
+check('NSX39 SLOT_EXE first', 'SLOT_EXE', $nsx->getCommandName("\x0a\x48\x00\x00"));
+check('NSX39 SLOT_EXE last', 'SLOT_EXE', $nsx->getCommandName("\x0a\x48\x00\x7f"));
+check('NSX39 after SLOT_EXE', 'Unknown', $nsx->getCommandName("\x0a\x48\x01\x00"));
+
+/*
  * own files are loaded relative to IO/MIDI.php (repo not on include_path, as with Composer)
  */
 $ip = array();

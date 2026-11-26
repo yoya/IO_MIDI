@@ -13,7 +13,7 @@ class IO_MIDI_SysEx_NSX39 {
     function __construct() {
         static $Type_String_Table = array(
             0x01 => "VERSION_REQUEST",
-            0x02 => "VERSION_RESPONSE",
+            0x11 => "VERSION_RESPONSE",
             0x0A => "LYRIC_INPUT",
             0x0B => "COM_SLOT_CONTENT_REQ",
             0x1B => "COM_SLOT_CONTENT_RES",
@@ -97,7 +97,7 @@ class IO_MIDI_SysEx_NSX39 {
          'DIRECT_MIDI_OUT_2' => array("\x1A\x00\x00\x00", "\x1A\x03\x7f\x7f"),
          'DIRECT_MIDI_OUT_1' => array("\x19\x00\x00\x00", "\x19\x00\x01\x7f"),
 		 //
-         'SLOT_EXE' => array("\x0a\x48\x00\x00", "\x0a\x47\00\x7f"),
+         'SLOT_EXE' => array("\x0a\x48\x00\x00", "\x0a\x48\x00\x7f"),
         );
         $this->Voice_Chara_Table = $Voice_Chara_Table;
         $this->Type_String_Table = $Type_String_Table;
@@ -107,7 +107,7 @@ class IO_MIDI_SysEx_NSX39 {
         $data = unpack("C*", $payload);
         $dataLen = strlen($payload);
         $type = $data[1]; // 1 origin
-        $typeStr = $this->Type_String_Table[$type];
+        $typeStr = isset($this->Type_String_Table[$type]) ? $this->Type_String_Table[$type] : "UNKNOWN";
         echo "    $typeStr($type)";
         switch ($type) {
           case 0x01: // VERSION_REQUEST
