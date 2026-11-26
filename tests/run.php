@@ -170,6 +170,29 @@ unlink($tmpfile);
 check('midiformat format 1 -> 0', bin2hex($expect), bin2hex($stdout));
 
 /*
+ * sample/midiformat.php: format 0 -> 1 (conductor track + one track per channel), and back
+ */
+$fmt1 = mthd(1, 3, 480)
+      . mtrk(vlq(0).$tempo.vlq(0)."\xF0".vlq(3)."\x43\x10\xF7".vlq(960)."\xFF\x2F\x00")
+      . mtrk(vlq(0)."\x90\x3C\x40".vlq(480)."\x80\x3C\x00".vlq(480)."\xFF\x2F\x00")
+      . mtrk(vlq(240)."\x93\x43\x40".vlq(240)."\x83\x43\x00".vlq(480)."\xFF\x2F\x00");
+$fmt0 = mthd(0, 1, 480)
+      . mtrk(vlq(0).$tempo.vlq(0)."\xF0".vlq(3)."\x43\x10\xF7".vlq(0)."\x90\x3C\x40".vlq(240)."\x93\x43\x40"
+             .vlq(240)."\x80\x3C\x00".vlq(0)."\x83\x43\x00".vlq(480)."\xFF\x2F\x00");
+$tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
+file_put_contents($tmpfile, $fmt1);
+list($status, $stdout, $stderr) = runPHP(array('sample/midiformat.php', '-f', $tmpfile, '-v', '0'), '');
+check('midiformat format 1 -> 0 (canonical)', bin2hex($fmt0), bin2hex($stdout));
+file_put_contents($tmpfile, $stdout);
+list($status, $stdout, $stderr) = runPHP(array('sample/midiformat.php', '-f', $tmpfile, '-v', '1'), '');
+check('midiformat format 0 -> 1', bin2hex($fmt1), bin2hex($stdout));
+check('midiformat format 0 -> 1: exit status', 0, $status);
+file_put_contents($tmpfile, $fmt1);
+list($status, $stdout, $stderr) = runPHP(array('sample/midiformat.php', '-f', $tmpfile, '-v', '1'), '');
+check('midiformat format 1 -v 1 unchanged', bin2hex($fmt1), bin2hex($stdout));
+unlink($tmpfile);
+
+/*
  * sample/midiprogram.php, midiprogramzero.php: -p is the data byte (0 to 127)
  */
 $prog = function ($p) { return mthd(0, 1, 480).mtrk(vlq(0)."\xC0".chr($p).vlq(0)."\x90\x3C\x40".vlq(0)."\xFF\x2F\x00"); };
