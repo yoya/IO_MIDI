@@ -135,7 +135,7 @@ Format: 1, Tracks: 2
 | 音色・ベロシティの変更 | `midiprogram.php`, `midiprogramzero.php` (`-p` は 0 から 127 のデータバイトの値)、`midivelocity.php` (`-v`, `-c`) |
 | メタイベントの削除 | `midimetadelete.php` (`-t` で種類を指定) |
 | SysEx の挿入 | `midisysexadd.php` (`-o` でイベント位置、`-t` で時間を指定) |
-| フォーマット変換 | `midiformat.php` (format 1 → 0 のみ。全トラックを時刻順に合わせ、End of Track は最後に 1 つ) |
+| フォーマット変換 | `midiformat.php` (`-v 0`: format 1 → 0。全トラックを時刻順に合わせ、End of Track は最後に 1 つ。`-v 1`: format 0 → 1。メタイベントと SysEx のコンダクタートラックと、チャンネルごとのトラックに分ける) |
 
 # Test
 

@@ -135,7 +135,7 @@ Format: 1, Tracks: 2
 | Change program or velocity | `midiprogram.php`, `midiprogramzero.php` (`-p` takes the data byte, 0 to 127), `midivelocity.php` (`-v`, `-c`) |
 | Delete meta events | `midimetadelete.php` (`-t` selects the type) |
 | Insert SysEx | `midisysexadd.php` (`-o` event position, `-t` time) |
-| Format conversion | `midiformat.php` (format 1 → 0 only. Merges all tracks in time order, with one End of Track at the end) |
+| Format conversion | `midiformat.php` (`-v 0`: format 1 → 0. Merges all tracks in time order, with one End of Track at the end. `-v 1`: format 0 → 1. Splits into a conductor track of meta events and SysEx, and one track per channel) |
 
 # Test
 
