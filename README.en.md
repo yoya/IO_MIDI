@@ -19,15 +19,14 @@ MIT License
 % composer require yoya/io_midi
 ```
 
-IO/MIDI.php loads its own files through include_path.
-When installed with Composer, add `vendor/yoya/io_midi` (and `vendor/yoya/io_bit` to run the samples) to include_path.
+Run the samples from the top of the project where you installed it with Composer (IO_Bit is loaded from `vendor/autoload.php` in the current directory).
 
 # Usage
 
 - mididump.php (structure dump. `-h` adds a hex dump, `-v` internal values, `-m` measure separators)
 
 ```
-% php -d include_path=.:vendor/yoya/io_midi:vendor/yoya/io_bit vendor/yoya/io_midi/sample/mididump.php -f test.mid
+% php vendor/yoya/io_midi/sample/mididump.php -f test.mid
 HEADER:
   Format: 1
   NumberOfTracks: 2
@@ -49,7 +48,7 @@ TRACK[1]:
 - midiinfo.php (summary per channel: program, note count, key range, ...)
 
 ```
-% php -d include_path=.:vendor/yoya/io_midi:vendor/yoya/io_bit vendor/yoya/io_midi/sample/midiinfo.php -f test.mid
+% php vendor/yoya/io_midi/sample/midiinfo.php -f test.mid
 Header:
   NumberOfTracks: 2
   Division: 480
@@ -73,15 +72,13 @@ Tracks:
 - midigrep.php (keep only the events of the given channels)
 
 ```
-% php -d include_path=.:vendor/yoya/io_midi:vendor/yoya/io_bit vendor/yoya/io_midi/sample/midigrep.php -f test.mid -c 2 > ch2.mid
+% php vendor/yoya/io_midi/sample/midigrep.php -f test.mid -c 2 > ch2.mid
 ```
 
 - Using it from PHP (set the velocity of every Note On to 100)
 
 ```php
 <?php
-// IO/MIDI.php loads its own files through include_path
-set_include_path('vendor/yoya/io_midi'.PATH_SEPARATOR.get_include_path());
 require 'vendor/autoload.php';
 
 $midi = new IO_MIDI();
@@ -118,12 +115,14 @@ Format: 1, Tracks: 2
   - `header`: MThd (`Format`, `NumberOfTracks`, `DivisionFlag`, `Division` under `header`)
   - `tracks`: one entry per MTrk, with the event array under `track`
   - `xfinfo`, `xfkaraoke`: the XF chunks XFIH and XFKM
+  - `unknown_chunks`: chunks of unknown type (`type` and the raw data `unknown`). parse skips them and goes on; build writes them back before the same track as in the input
 - An event has `DeltaTime`, `EventType` (upper 4 bits of the status), `MIDIChannel` (1 to 16), and the values for its kind
   (`NoteNumber`, `Velocity`, `ControllerType`, `ProgramNumber`, `MetaEventType`, `MetaEventData`, `SystemEx`, ...).
   Keys starting with `_` (`_offset`, `_length`, and `_time`, the time from the start) are informational, added by parse and not used by build.
 - `ProgramNumber` is 1 to 128 (the data byte + 1). `NoteNumber` and `ControllerType` are the raw byte values.
 - A control change value is stored under `LSB` (controllers 0, 1, 98, 100), `MSB` (99, 101) or `Value` (all others).
 - parse expands running status. build writes the status every time by default, and omits repeated ones with `build(array('runningstatus' => true))`.
+- On invalid data (running status with no previous status, a status 0xF1-0xF6 or 0xF8-0xFE, ...), parse / build throw an Exception. The samples print the message to STDERR and exit with status 1.
 - build writes the arrays as they are. When you delete events, carry their `DeltaTime` over yourself; when you delete tracks, update `NumberOfTracks` yourself.
 
 # Features
@@ -133,18 +132,10 @@ Format: 1, Tracks: 2
 | Dump and summary | `mididump.php`, `midiinfo.php`, `midilyric.php` (list or count lyrics) |
 | Rebuild | `midiecho.php` (`-r` uses running status) |
 | Extract or remap channels | `midigrep.php` (`-c` keeps, `-C` removes), `midireplace.php` (remap like `-c 1=3`) |
-| Change program or velocity | `midiprogram.php`, `midiprogramzero.php` (`-p`), `midivelocity.php` (`-v`, `-c`) |
+| Change program or velocity | `midiprogram.php`, `midiprogramzero.php` (`-p` takes the data byte, 0 to 127), `midivelocity.php` (`-v`, `-c`) |
 | Delete meta events | `midimetadelete.php` (`-t` selects the type) |
 | Insert SysEx | `midisysexadd.php` (`-o` event position, `-t` time) |
-| Format conversion | `midiformat.php` (format 1 → 0 only) |
-
-# Known limitations
-
-- An unknown chunk type stops parsing there. The tracks after it are not read.
-- On a status 0xF1-0xF6 or 0xF8-0xFE, parse / build print a message and call `exit(0)`.
-- The format 1 → 0 conversion of `midiformat.php` keeps only one event per time and channel (chords and the like are lost).
-- `-p` of `midiprogram.php` and `midiprogramzero.php` takes 1 to 128. The `-p 0` in their usage example writes an invalid byte.
-- With `midisysexadd.php -t` later than the last event, another event's time shifts and the SysEx is inserted after End of Track.
+| Format conversion | `midiformat.php` (format 1 → 0 only. Merges all tracks in time order, with one End of Track at the end) |
 
 # Test
 
