@@ -148,3 +148,9 @@ IO_Bit は `vendor/` (composer install した場合) か include_path から読�
 # Reference
 
 - http://www.omnibase.net/smf/
+
+## IO_Bit の利用箇所
+
+チャンク識別子はバイト列として読み、ヘッダ内の固定幅の整数は `getUI16BE()` などで読み取ります。
+
+[IO_Bit Wiki](https://github.com/yoya/IO_Bit/wiki)
