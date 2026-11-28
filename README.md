@@ -120,8 +120,8 @@ Format: 1, Tracks: 2
   (`NoteNumber`, `Velocity`, `ControllerType`, `ProgramNumber`, `MetaEventType`, `MetaEventData`, `SystemEx` など) を持ちます。
   `_` で始まるキー (`_offset`, `_length`, 先頭からの時間 `_time`) は parse が付ける参考情報で、build では使いません。
 - `ProgramNumber` は 1 から 128 (データのバイト値 + 1) です。`NoteNumber` や `ControllerType` はバイト値のままです。
-- コントロールチェンジの値は、コントローラ番号によって `LSB` (0, 1, 98, 100)、`MSB` (99, 101)、`Value` (それ以外) のどれかのキーに入ります。
-- ランニングステータスは parse で展開します。build は既定で毎回ステータスを書き、`build(array('runningstatus' => true))` で省略します。
+- コントロールチェンジの値は、コントローラ番号によって `LSB` (0, 1, 98, 100)、`MSB` (99, 101)、`Value` (それ以外) のどれかのキーに入ります。0 (Bank Select) と 1 (Modulation) の値は本当は MSB ですが、互換のためキーは `LSB` のままです。
+- ランニングステータスは parse で展開します。メタイベントと SysEx はランニングステータスにならず、その後のデータバイトは直前のチャンネルメッセージのステータスで読みます。build は既定で毎回ステータスを書き、`build(array('runningstatus' => true))` で省略します。
 - 不正なデータ (前にステータスの無いランニングステータス、0xF1〜0xF6, 0xF8〜0xFE のステータスなど) では、parse / build が Exception を投げます。サンプルはメッセージを STDERR に出し、終了コード 1 で終わります。
 - build は配列をそのまま書くだけです。イベントを消したときの `DeltaTime` の繰り越しや、トラックを消したときの `NumberOfTracks` は、呼び出し側で直します。
 

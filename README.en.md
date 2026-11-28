@@ -120,8 +120,8 @@ Format: 1, Tracks: 2
   (`NoteNumber`, `Velocity`, `ControllerType`, `ProgramNumber`, `MetaEventType`, `MetaEventData`, `SystemEx`, ...).
   Keys starting with `_` (`_offset`, `_length`, and `_time`, the time from the start) are informational, added by parse and not used by build.
 - `ProgramNumber` is 1 to 128 (the data byte + 1). `NoteNumber` and `ControllerType` are the raw byte values.
-- A control change value is stored under `LSB` (controllers 0, 1, 98, 100), `MSB` (99, 101) or `Value` (all others).
-- parse expands running status. build writes the status every time by default, and omits repeated ones with `build(array('runningstatus' => true))`.
+- A control change value is stored under `LSB` (controllers 0, 1, 98, 100), `MSB` (99, 101) or `Value` (all others). The values of 0 (Bank Select) and 1 (Modulation) are actually MSB, but the key stays `LSB` for compatibility.
+- parse expands running status. Meta events and SysEx do not become the running status; a data byte after them is read with the status of the last channel message. build writes the status every time by default, and omits repeated ones with `build(array('runningstatus' => true))`.
 - On invalid data (running status with no previous status, a status 0xF1-0xF6 or 0xF8-0xFE, ...), parse / build throw an Exception. The samples print the message to STDERR and exit with status 1.
 - build writes the arrays as they are. When you delete events, carry their `DeltaTime` over yourself; when you delete tracks, update `NumberOfTracks` yourself.
 
