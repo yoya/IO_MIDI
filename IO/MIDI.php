@@ -403,11 +403,13 @@ class IO_MIDI {
             $bitio->input($this->_mididata);
         }
         echo "HEADER:\n";
-        foreach ($this->header['header'] as $key => $value) {
-        echo "  $key: $value\n";
-        }
-        if (empty($opts['hexdump']) === false) {
-            $bitio->hexdump(0, $this->header['length'] + 8);
+        if ($this->header !== null) { // null when there is no MThd
+            foreach ($this->header['header'] as $key => $value) {
+            echo "  $key: $value\n";
+            }
+            if (empty($opts['hexdump']) === false) {
+                $bitio->hexdump(0, $this->header['length'] + 8);
+            }
         }
 
         $xfkaraoke_with_track = $this->tracks;
@@ -422,7 +424,7 @@ class IO_MIDI {
                 $bitio->hexdump($track['_offset'], 8);
             }
             foreach ($track['track'] as $idx2 => $chunk) {
-                if (empty($opts['measure']) === false) {
+                if ((empty($opts['measure']) === false) && ($this->header !== null)) {
                     $deltaTime = $chunk['DeltaTime'];
                     $this->_timeInMeasure -= $deltaTime; // XXX
                     if ($this->_timeInMeasure <= 0) {
@@ -519,6 +521,9 @@ class IO_MIDI {
     }
 
     function build($opts = array()) {
+        if ($this->header === null) {
+            throw new Exception("no MThd header");
+        }
         $writer = new IO_Bit();
         $this->_buildChunk($writer, $this->header, $opts);
         $trackIndex = 0;

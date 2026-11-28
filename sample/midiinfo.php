@@ -21,11 +21,15 @@ try {
     exit(1);
 }
 
-$header = $midi->header['header'];
 $tracks = $midi->tracks;
-echo "Header:".PHP_EOL;
-echo "  NumberOfTracks: ".$header['NumberOfTracks'].PHP_EOL;
-echo "  Division: ".$header['Division'].PHP_EOL;
+if ($midi->header === null) { // no MThd
+    echo "Header: (none)".PHP_EOL;
+} else {
+    $header = $midi->header['header'];
+    echo "Header:".PHP_EOL;
+    echo "  NumberOfTracks: ".$header['NumberOfTracks'].PHP_EOL;
+    echo "  Division: ".$header['Division'].PHP_EOL;
+}
 echo "Tracks:".PHP_EOL;
 foreach ($tracks as $idx => $track) {
     $channelTable = array();

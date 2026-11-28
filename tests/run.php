@@ -256,6 +256,24 @@ check('midiinfo no note on: exit status', 0, $status);
 check('midiinfo no note on: KeyRange', true, strpos($stdout, "KeyRange: (none)") !== false);
 
 /*
+ * no MThd: dump and midiinfo print the tracks without warnings, build throws
+ */
+$tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
+file_put_contents($tmpfile, mtrk(vlq(0)."\x90\x3C\x40".vlq(0)."\xFF\x2F\x00"));
+list($status, $stdout, $stderr) = runPHP(array('sample/mididump.php', '-f', $tmpfile, '-h', '-m'), '');
+check('no MThd mididump: exit status', 0, $status);
+check('no MThd mididump: warnings', '', $stderr);
+check('no MThd mididump: track', true, strpos($stdout, "TRACK[0]:") !== false && strpos($stdout, "NoteNumber:60") !== false);
+list($status, $stdout, $stderr) = runPHP(array('sample/midiinfo.php', '-f', $tmpfile), '');
+check('no MThd midiinfo: exit status', 0, $status);
+check('no MThd midiinfo: warnings', '', $stderr);
+check('no MThd midiinfo: header', true, strpos($stdout, "Header: (none)") !== false);
+list($status, $stdout, $stderr) = runPHP(array('sample/midiecho.php', '-f', $tmpfile), '');
+check('no MThd midiecho: exit status', 1, $status);
+check('no MThd midiecho: message only', "no MThd header\n", $stderr);
+unlink($tmpfile);
+
+/*
  * putVaribleLengthValue: zero given as string or float
  */
 $warnings = 0;
