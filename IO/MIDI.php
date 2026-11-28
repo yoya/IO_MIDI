@@ -189,7 +189,12 @@ class IO_MIDI {
             $chunk['_length'] = $offset2 - $offset;
             $chunk['_time'] = $time;
             $track[] = $chunk;
-            $prev_status = $status;
+            if ($status < 0xF0) {
+                // Meta events and SysEx don't set running status (SMF spec).
+                // A data byte after them is read with the last channel status,
+                // as some writers carry it across them.
+                $prev_status = $status;
+            }
         }
         return $track;
     }

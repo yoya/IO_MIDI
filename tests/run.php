@@ -109,6 +109,22 @@ $track = parseMIDI(mthd(0, 1, 480).mtrk(vlq(0)."\x90\x3C\x40".vlq(0)."\x3E\x41".
 check('running status note on', array(9, 0x3E, 0x41), array($track[1]['EventType'], $track[1]['NoteNumber'], $track[1]['Velocity']));
 
 /*
+ * meta events and SysEx don't become the running status: a data byte after
+ * them is read with the last channel status, not as a meta event
+ */
+$track = parseMIDI(mthd(0, 1, 480).mtrk(vlq(0)."\x91\x3C\x40".vlq(0)."\xFF\x01\x01A".vlq(0)."\x3E\x41"
+                                        .vlq(0)."\xF0".vlq(2)."\x7E\xF7".vlq(0)."\x40\x42".vlq(0)."\xFF\x2F\x00"))->tracks[0]['track'];
+check('running status after meta event', array(9, 2, 0x3E, 0x41), array($track[2]['EventType'], $track[2]['MIDIChannel'], $track[2]['NoteNumber'], $track[2]['Velocity']));
+check('running status after SysEx', array(9, 2, 0x40, 0x42), array($track[4]['EventType'], $track[4]['MIDIChannel'], $track[4]['NoteNumber'], $track[4]['Velocity']));
+check('running status after meta event: event count', 6, count($track));
+try {
+    parseMIDI(mthd(0, 1, 480).mtrk(vlq(0)."\xFF\x01\x01A".vlq(0)."\x3C\x40".vlq(0)."\xFF\x2F\x00"));
+    $e = null;
+} catch (Exception $e) {
+}
+check('running status after meta event only', true, $e instanceof Exception && strpos($e->getMessage(), "running status without previous status") !== false);
+
+/*
  * unknown 0xF? status: parse and build throw an exception (no exit)
  */
 try {
