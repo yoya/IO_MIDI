@@ -148,3 +148,9 @@ IO_Bit is loaded from `vendor/` (after composer install) or include_path.
 # Reference
 
 - http://www.omnibase.net/smf/
+
+## Use of IO_Bit
+
+Chunk identifiers are read as byte strings, and the fixed-width integers in the headers are read with `getUI16BE()` and similar methods.
+
+[IO_Bit Wiki](https://github.com/yoya/IO_Bit/wiki)
