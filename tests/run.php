@@ -256,6 +256,15 @@ check('midiinfo no note on: exit status', 0, $status);
 check('midiinfo no note on: KeyRange', true, strpos($stdout, "KeyRange: (none)") !== false);
 
 /*
+ * sample/midiinfo.php: Note On with velocity 0 is counted as Note Off
+ */
+$tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
+file_put_contents($tmpfile, mthd(0, 1, 480).mtrk(vlq(0)."\x90\x3C\x40".vlq(0)."\x3E\x40".vlq(480)."\x3C\x00".vlq(0)."\x80\x3E\x00".vlq(0)."\xFF\x2F\x00"));
+list($status, $stdout, $stderr) = runPHP(array('sample/midiinfo.php', '-f', $tmpfile), '');
+unlink($tmpfile);
+check('midiinfo velocity 0: counts', true, strpos($stdout, "NoteOn/OffCount: 2  KeyRange: 60 <-> 62") !== false);
+
+/*
  * no MThd: dump and midiinfo print the tracks without warnings, build throws
  */
 $tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');

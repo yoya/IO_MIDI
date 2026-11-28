@@ -72,6 +72,10 @@ foreach ($tracks as $idx => $track) {
                 $noteOffTable[$channel] ++;
                 break;
               case 0x9: // Note On
+                if ($chunk['Velocity'] === 0) { // Note On with velocity 0 is Note Off
+                    $noteOffTable[$channel] ++;
+                    break;
+                }
                 $noteOnTable[$channel] ++;
                 $keynumber = $chunk['NoteNumber'];
                 if (isset($noteKeyTable[$channel][$keynumber])) {
