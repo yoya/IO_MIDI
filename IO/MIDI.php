@@ -26,6 +26,12 @@ class IO_MIDI {
     var $_measureSeqno = 1;
 
     function parse($mididata) {
+        $this->tracks = array();
+        $this->unknown_chunks = array();
+        $this->header = $this->xfinfo = $this->xfkaraoke = null;
+        $this->_measure1 = $this->_measure2 = 4;
+        $this->_timeInMeasure = 0;
+        $this->_measureSeqno = 1;
         $this->_mididata = $mididata;
         $reader = new IO_Bit();
         $reader->input($mididata);

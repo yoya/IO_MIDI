@@ -646,5 +646,14 @@ check('midisysexadd -o: warnings', '', $err);
 $t = trackOf(parseQuiet($out), 0);
 check('midisysexadd -o 1', array(6, "\x43\x00\xF7", "\x43\x01\xF7", 8), array(count($t), $t[2]['SystemEx'], $t[3]['SystemEx'], $t[4]['EventType']));
 
+// Reusing the parser must give the same output as parsing the second file alone.
+$used = new IO_MIDI();
+$used->parse(file_get_contents(__DIR__.'/data/format1.mid'));
+$second = file_get_contents(__DIR__.'/data/format0.mid');
+$used->parse($second);
+$fresh = new IO_MIDI();
+$fresh->parse($second);
+check('parse twice: second file only', $fresh->build(), $used->build());
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
