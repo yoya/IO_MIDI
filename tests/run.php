@@ -589,9 +589,20 @@ $t = trackOf($m, 0);
 check('midiformat format1 -> 0: header', array(0, 1), array($m->header['header']['Format'], $m->header['header']['NumberOfTracks']));
 check('midiformat format1 -> 0: events', (4 - 1) + (12 - 1) + (6 - 1) + 1, count($t));
 check('midiformat format1 -> 0: end', array(0x2F, 384), array($t[count($t) - 1]['MetaEventType'], $t[count($t) - 1]['_time']));
-// format 0 -> 1: conductor + channels 1 and 16
-list($out, $err) = runSample('midiformat', 'format0.mid', array('-v', '1'));
-check('midiformat format0 -> 1: warnings', '', $err);
+// format 0 -> 1: the conductor track would end with a delta time over
+// 0x0FFFFFFF (format0.mid ends with the largest delta), which SMF can not hold
+list($status, $stdout, $stderr) = runPHP(array('sample/midiformat.php', '-f', "$datadir/format0.mid", '-v', '1'), '');
+check('midiformat format0 -> 1: delta time too large', array(1, ''),
+      array($status, trim(preg_replace('/^warning: Unknown chunk .*$/m', '', str_replace('variable-length quantity 268436063 exceeds 0x0FFFFFFF', '', $stderr)))));
+// format 0 -> 1: conductor + channels 1 and 16 (format0.mid with the last delta time 0)
+$data = file_get_contents("$datadir/format0.mid");
+$pos = strrpos($data, "\xFF\xFF\xFF\x7F\xFF\x2F\x00");
+$tmpfile = tempnam(sys_get_temp_dir(), 'iomidi');
+file_put_contents($tmpfile, substr_replace($data, "\x80\x80\x80\x00", $pos, 4)); // 4-byte VLQ of 0, same chunk length
+list($status, $out, $err) = runPHP(array('sample/midiformat.php', '-f', $tmpfile, '-v', '1'), '');
+unlink($tmpfile);
+check('midiformat format0 -> 1: exit status', 0, $status);
+check('midiformat format0 -> 1: warnings', '', trim(preg_replace('/^warning: Unknown chunk .*$/m', '', $err)));
 $m = parseQuiet($out);
 check('midiformat format0 -> 1: header', array(1, 3), array($m->header['header']['Format'], $m->header['header']['NumberOfTracks']));
 check('midiformat format0 -> 1: channels', array(array(1), array(16)),
@@ -654,6 +665,27 @@ $used->parse($second);
 $fresh = new IO_MIDI();
 $fresh->parse($second);
 check('parse twice: second file only', $fresh->build(), $used->build());
+
+/*
+ * variable-length quantities: at most 4 bytes
+ */
+$midi = parseMIDI(mthd(0, 1, 480).mtrk("\xFF\xFF\xFF\x7F\xFF\x2F\x00"));
+check('4-byte delta time', 0x0FFFFFFF, $midi->tracks[0]['track'][0]['DeltaTime']);
+try {
+    parseMIDI(mthd(0, 1, 480).mtrk("\x80\x80\x80\x80\x00\xFF\x2F\x00"));
+    $e = null;
+} catch (Exception $e) {
+}
+check('5-byte delta time', 'variable-length quantity longer than 4 bytes at offset 22',
+      $e instanceof Exception ? $e->getMessage() : null);
+try {
+    $midi = new IO_MIDI();
+    $midi->putVaribleLengthValue(new IO_Bit(), 0x10000000);
+    $e = null;
+} catch (Exception $e) {
+}
+check('put 0x10000000', 'variable-length quantity 268435456 exceeds 0x0FFFFFFF',
+      $e instanceof Exception ? $e->getMessage() : null);
 
 /*
  * controller names 80-90 (GP controllers 5-8, portamento control, HR velocity prefix)

@@ -278,9 +278,14 @@ class IO_MIDI {
         return $xfkaraoke;
     }
 
+    // at most 4 bytes (0x0FFFFFFF) in SMF
     function getVaribleLengthValue($reader) {
         $ret_value = 0;
-        while (true) {
+        for ($i = 0 ; ; $i++) {
+            if ($i >= 4) {
+                list($offset) = $reader->getOffset();
+                throw new Exception("variable-length quantity longer than 4 bytes at offset ".($offset - 4));
+            }
             $value = $reader->getUI8();
             if ($value & 0x80) {
                 $ret_value = ($ret_value << 7) + ($value & 0x7f);
@@ -731,6 +736,9 @@ class IO_MIDI {
     }
 
     function putVaribleLengthValue($writer, $value) {
+        if ($value > 0x0FFFFFFF) {
+            throw new Exception("variable-length quantity $value exceeds 0x0FFFFFFF");
+        }
         $binList = Array();
         if ($value <= 0) { // also "0" and 0.0 (a negative value is written as 0)
                 $binList [] = 0;
