@@ -655,5 +655,13 @@ $fresh = new IO_MIDI();
 $fresh->parse($second);
 check('parse twice: second file only', $fresh->build(), $used->build());
 
+/*
+ * controller names 80-90 (GP controllers 5-8, portamento control, HR velocity prefix)
+ */
+$midi = new IO_MIDI();
+check('controller names 80-90',
+      array('GeneralPurpose5', 'GeneralPurpose8', 'PortamentoControl', 'User85', 'HighResolutionVelocityPrefix', 'User90'),
+      array_map(function ($n) use ($midi) { return $midi->controller_type_name[$n]; }, array(80, 83, 84, 85, 88, 90)));
+
 echo "passed: $passed, failed: $failed".PHP_EOL;
 exit($failed ? 1 : 0);
